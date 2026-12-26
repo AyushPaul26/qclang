@@ -147,3 +147,66 @@ fn main() -> int { return 0; }
 "#,
     );
 }
+
+#[test]
+fn a_missing_let_type_suggests_a_complete_declaration() {
+    // Regression: merely inserting ':' leaves the declaration without a type.
+    shows(
+        r#"fn main() -> int {
+    qubit q = |0>;
+    let r = measure(q);
+    return 0;
+}
+"#,
+        r#"error[syntax]: expected ':' after variable name, found '='
+ --> x.qc:3:11
+  |
+3 |     let r = measure(q);
+  |           ^
+  |
+  = hint: write the type, as in `let r: cbit = measure(q);`
+"#,
+    );
+}
+
+#[test]
+fn a_dotted_for_range_suggests_a_complete_range() {
+    // Regression: inserting 'range' before 0..3 still does not parse.
+    shows(
+        r#"fn main() -> int {
+    qubit q = |0>;
+    for i in 0..3 { X(q); }
+    return 0;
+}
+"#,
+        r#"error[syntax]: expected 'range', found 'float 0'
+ --> x.qc:3:14
+  |
+3 |     for i in 0..3 { X(q); }
+  |              ^^
+  |
+  = hint: write `range(start, end)`, as in `range(0, 3)`
+"#,
+    );
+}
+
+#[test]
+fn a_dotted_qfor_range_suggests_a_complete_range() {
+    // Regression: qfor has the same range grammar as for.
+    shows(
+        r#"fn main() -> int {
+    qubit q = |0>;
+    qfor i in 0..3 { X(q); }
+    return 0;
+}
+"#,
+        r#"error[syntax]: expected 'range', found 'float 0'
+ --> x.qc:3:15
+  |
+3 |     qfor i in 0..3 { X(q); }
+  |               ^^
+  |
+  = hint: write `range(start, end)`, as in `range(0, 3)`
+"#,
+    );
+}

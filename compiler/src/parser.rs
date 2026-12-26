@@ -1182,7 +1182,11 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
         } else {
             // Original single variable parsing
             let name = self.expect_ident("variable name")?;
-            self.expect(&Token::Colon, "after variable name")?;
+            self.expect_with_hint(
+                &Token::Colon,
+                "after variable name",
+                Some("Write the type, as in `let r: cbit = measure(q);`"),
+            )?;
             let ty = self.parse_type().unwrap_or(Type::Unit);
 
             if mutable {
@@ -1226,7 +1230,11 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
 
         let var_name = self.expect_ident("loop variable")?;
         self.expect(&Token::KwIn, "after loop variable")?;
-        self.expect(&Token::KwRange, "")?;
+        self.expect_with_hint(
+            &Token::KwRange,
+            "",
+            Some("Write `range(start, end)`, as in `range(0, 3)`"),
+        )?;
 
         self.expect(&Token::ParenOpen, "to open range")?;
         let start_expr = self.parse_expr()?;
@@ -1263,7 +1271,11 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
 
         let var_name = self.expect_ident("loop variable")?;
         self.expect(&Token::KwIn, "after loop variable")?;
-        self.expect(&Token::KwRange, "")?;
+        self.expect_with_hint(
+            &Token::KwRange,
+            "",
+            Some("Write `range(start, end)`, as in `range(0, 3)`"),
+        )?;
 
         self.expect(&Token::ParenOpen, "to open range")?;
         let start_expr = self.parse_expr()?;
@@ -2188,6 +2200,16 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
 
     /// `context` says where the token belongs, as in "after expression". It can be empty.
     fn expect(&mut self, expected: &Token, context: &str) -> Option<()> {
+        self.expect_with_hint(expected, context, None)
+    }
+
+    /// Override the default insertion hint when a complete syntax example is more useful.
+    fn expect_with_hint(
+        &mut self,
+        expected: &Token,
+        context: &str,
+        hint: Option<&str>,
+    ) -> Option<()> {
         let context = if context.is_empty() {
             String::new()
         } else {
@@ -2213,7 +2235,10 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
                     ),
                     line,
                     col,
-                    format!("Add '{}' here", self.token_to_string(expected)),
+                    hint.map_or_else(
+                        || format!("Add '{}' here", self.token_to_string(expected)),
+                        str::to_owned,
+                    ),
                 );
                 None
             }
@@ -2227,7 +2252,10 @@ impl<I: Iterator<Item = (Token, usize, usize)> + Clone> Parser<I> {
                 ),
                 line,
                 col,
-                format!("Add '{}' here", self.token_to_string(expected)),
+                hint.map_or_else(
+                    || format!("Add '{}' here", self.token_to_string(expected)),
+                    str::to_owned,
+                ),
             );
             None
         }
